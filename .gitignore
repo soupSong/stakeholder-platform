@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+*.log
+
+# Personal documentation
+backend/documentation_personal/
+
+# Frontend
+frontend/node_modules/
+frontend/build/
+frontend/dist/
