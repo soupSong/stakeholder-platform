@@ -10,6 +10,7 @@ class SchoolCreate(BaseModel):
 class SchoolUpdate(BaseModel):
     name: str | None = None
     code: str | None = None
+    allows_multi_class_teachers: bool | None = None
 
 class SchoolResponse(BaseModel):
     id: UUID
@@ -21,6 +22,7 @@ class SchoolResponse(BaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+    allows_multi_class_teachers: bool
 
     class Config:
         from_attributes = True

@@ -27,14 +27,16 @@ def create_student(student: StudentCreate, db: Session = Depends(get_db)):
         name=student.name,
         serial_number=serial,
         student_id_code=student_id_code,
-        classroom_id=student.classroom_id
+        classroom_id=student.classroom_id,
+        gender=student.gender
     )
     db.add(new_student)
     db.flush()
     log_create(db, "student", new_student.id, {
         "name": student.name,
         "classroom_id": str(student.classroom_id),
-        "student_id_code": student_id_code
+        "student_id_code": student_id_code,
+        "gender": student.gender.value
     })
     db.commit()
     db.refresh(new_student)
@@ -70,7 +72,10 @@ def update_student(student_id: UUID, student_data: StudentUpdate, db: Session = 
     if student_data.name is not None:
         log_update(db, "student", student.id, "name", student.name, student_data.name)
         student.name = student_data.name
-        student.student_id_code = f"S{student.serial_number}-{student_data.name}"
+        # student.student_id_code = f"S{student.serial_number}-{student_data.name}"
+    if student_data.gender is not None:
+        log_update(db, "student", student.id, "gender", student.gender, student_data.gender)
+        student.gender = student_data.gender
 
     db.commit()
     db.refresh(student)

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, DateTime, Boolean, Integer, ForeignKey
+from sqlalchemy import Column, String, DateTime, Boolean, Integer, ForeignKey, Enum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -14,7 +14,9 @@ class School(Base):
     code = Column(String, nullable=False, unique=True)
     school_id_code = Column(String, nullable=False, unique=True)
     region_id = Column(UUID(as_uuid=True), ForeignKey("regions.id"), nullable=False)
+
     is_archived = Column(Boolean, default=False, nullable=False)
+    allows_multi_class_teachers = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc),
                         onupdate=lambda: datetime.now(timezone.utc))

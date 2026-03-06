@@ -2,14 +2,18 @@ from pydantic import BaseModel
 from datetime import datetime
 from uuid import UUID
 
+from app.models.enums import GenderEnum
+
 
 class StudentCreate(BaseModel):
     name: str
     classroom_id: UUID
+    gender: GenderEnum
 
 
 class StudentUpdate(BaseModel):
     name: str | None = None
+    gender: GenderEnum | None = None
 
 
 class StudentTransfer(BaseModel):
@@ -36,6 +40,7 @@ class StudentResponse(BaseModel):
     is_archived: bool
     created_at: datetime
     updated_at: datetime
+    gender: GenderEnum
 
     class Config:
         from_attributes = True

@@ -4,11 +4,13 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 import uuid
 from datetime import datetime, timezone
+from sqlalchemy import UniqueConstraint
 
 from app.models.enums import GradeEnum
 
 class Classroom(Base):
     __tablename__ = "classrooms"
+
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     serial_number = Column(Integer, nullable=False, unique=True)

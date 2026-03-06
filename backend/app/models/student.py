@@ -1,9 +1,11 @@
-from sqlalchemy import Column, String, DateTime, Boolean, Integer, ForeignKey
+from sqlalchemy import Column, Enum, String, DateTime, Boolean, Integer, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.database import Base
 import uuid
 from datetime import datetime, timezone
+
+from app.models.enums import GenderEnum
 
 
 class Student(Base):
@@ -13,6 +15,10 @@ class Student(Base):
     name = Column(String, nullable=False)
     serial_number = Column(Integer, nullable=False, unique=True)
     student_id_code = Column(String, nullable=False, unique=True)
+    gender = Column(
+        Enum(GenderEnum, name="gender_enum"),
+        nullable=False
+    )
 
     classroom_id = Column(UUID(as_uuid=True), ForeignKey("classrooms.id"), nullable=False)
 

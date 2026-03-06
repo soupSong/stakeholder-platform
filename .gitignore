@@ -15,6 +15,7 @@ venv/
 
 # Personal documentation
 backend/documentation_personal/
+frontend/documentaion_personal/
 
 # Frontend
 frontend/node_modules/

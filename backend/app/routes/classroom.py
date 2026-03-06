@@ -18,16 +18,45 @@ def generate_classroom_id(db: Session, school_code: str, grade_one_year: int, se
 
 @router.post("/", response_model=ClassroomResponse, status_code=201)
 def create_classroom(classroom: ClassroomCreate, db: Session = Depends(get_db)):
-    school = db.query(School).filter(School.id == classroom.school_id).first()
-    if not school:
-        raise HTTPException(status_code=404, detail="School not found")
 
+    # 1)Check if classroom already exists (not archived)
+    exists = db.query(Classroom).filter(
+        Classroom.school_id == classroom.school_id,
+        Classroom.grade_one_year == classroom.grade_one_year,
+        Classroom.section == classroom.section,
+        Classroom.is_archived == False
+    ).first()
+
+    if exists:
+        raise HTTPException(
+            status_code=409,
+            detail="Classroom already exists for this school/year/section"
+        )
+    
+    # Check if there is already a class teacher Id that exists
+    # 2) Validate teacher (if provided)
     if classroom.class_teacher_id is not None:
         teacher = db.query(Teacher).filter(Teacher.id == classroom.class_teacher_id).first()
         if not teacher:
-            raise HTTPException(status_code=404, detail="Teacher not found")
+            raise HTTPException(404, "Teacher not found")
         if teacher.school_id != classroom.school_id:
-            raise HTTPException(status_code=400, detail="Teacher does not belong to this school")
+            raise HTTPException(400, "Teacher does not belong to this school")
+
+        # 3) Teacher already assigned as class teacher (active classroom)?
+        teacher_busy = db.query(Classroom).filter(
+            Classroom.class_teacher_id == classroom.class_teacher_id,
+            Classroom.is_archived == False
+        ).first()
+        if teacher_busy:
+            school = db.query(School).filter(School.id == classroom.school_id).first()
+            if not school.allows_multi_class_teachers:
+                raise HTTPException(409, "Teacher is already assigned as a class teacher to another active classroom")
+        
+    
+    # Continue creation process
+    school = db.query(School).filter(School.id == classroom.school_id).first()
+    if not school:
+        raise HTTPException(status_code=404, detail="School not found")
 
     serial, classroom_id_code = generate_classroom_id(
         db, school.code, classroom.grade_one_year, classroom.section
@@ -100,6 +129,18 @@ def update_classroom(classroom_id: UUID, classroom_data: ClassroomUpdate, db: Se
             raise HTTPException(status_code=404, detail="Teacher not found")
         if teacher.school_id != classroom.school_id:
             raise HTTPException(status_code=400, detail="Teacher does not belong to this school")
+        # NEW: Check if teacher is already assigned to another active classroom
+        teacher_busy = db.query(Classroom).filter(
+            Classroom.class_teacher_id == classroom_data.class_teacher_id,
+            Classroom.is_archived == False,
+            Classroom.id != classroom_id
+        ).first()
+        if teacher_busy:
+            school = db.query(School).filter(School.id == classroom.school_id).first()
+            if not school.allows_multi_class_teachers:
+                raise HTTPException(409, "Teacher is already assigned as a class teacher to another active classroom")
+        
+
         log_update(db, "classroom", classroom.id, "class_teacher_id", classroom.class_teacher_id, classroom_data.class_teacher_id)
         classroom.class_teacher_id = classroom_data.class_teacher_id
 

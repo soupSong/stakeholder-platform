@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database import get_db
-from app.models import School, Region, AuditLog
+from app.models import School, Region, AuditLog, Classroom
 from app.schemas import SchoolCreate, SchoolUpdate, SchoolResponse, AuditLogResponse
 from app.utils import log_create, log_update, log_action
 from uuid import UUID
@@ -89,6 +89,27 @@ def update_school(school_id: UUID, school_data: SchoolUpdate, db: Session = Depe
         log_update(db, "school", school.id, "code", school.code, school_data.code)
         school.code = school_data.code
         school.school_id_code = f"SH{school.serial_number}-{school_data.code}-{school.name}"
+    if school_data.allows_multi_class_teachers is not None:
+        # Prevent disabling if any teacher is already assigned to multiple active classrooms
+        if school_data.allows_multi_class_teachers == False:            
+            multi_assigned = db.query(Classroom.class_teacher_id)\
+                .filter(
+                    Classroom.school_id == school_id,
+                    Classroom.is_archived == False,
+                    Classroom.class_teacher_id != None
+                )\
+                .group_by(Classroom.class_teacher_id)\
+                .having(func.count(Classroom.id) > 1)\
+                .first()
+            
+            if multi_assigned:
+                raise HTTPException(
+                    400,
+                    "Cannot disable multi-class teachers: at least one teacher is currently assigned to multiple active classrooms. Reassign them first."
+                )
+
+        log_update(db, "school", school.id, "allows_multi_class_teachers", school.allows_multi_class_teachers, school_data.allows_multi_class_teachers)
+        school.allows_multi_class_teachers = school_data.allows_multi_class_teachers
 
     db.commit()
     db.refresh(school)
